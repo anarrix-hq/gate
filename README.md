@@ -56,7 +56,9 @@ To see the state of setup at any time, ask for a setup check. Settings are kept 
 
 ## Privacy
 
-Everything stays in your own files and, if you use the board, your own GitHub account. Issues are as public or private as the repository you choose for them. The plugin sends nothing anywhere else.
+Everything stays in your own files and, if you use the board, your own GitHub account. Issues are as public or private as the repository you choose for them. The plugin sends nothing anywhere else, and nothing to Anarrix.
+
+Anarrix's [privacy policy](https://anarrix.com/privacy/) and [terms of use](https://anarrix.com/terms/) cover the software it publishes.
 
 ## Install
 

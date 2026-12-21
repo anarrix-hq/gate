@@ -104,6 +104,14 @@ class GateError(Exception):
     pass
 
 
+class IssueNotOnBoard(Exception):
+    """The issue was created, but adding it to the board failed."""
+
+    def __init__(self, ref, url, cause):
+        super().__init__(str(cause))
+        self.ref, self.url = ref, url
+
+
 class BoardError(Exception):
     pass
 
@@ -426,8 +434,11 @@ class Board:
         if not m:
             raise BoardError("could not read the new issue's address from: %s" % out.strip()[:200])
         number = int(m.group(1))
-        added = json.loads(run_gh("project", "item-add", self.number, "--owner", self.owner,
-                                  "--url", url, "--format", "json"))
+        try:
+            added = json.loads(run_gh("project", "item-add", self.number, "--owner", self.owner,
+                                      "--url", url, "--format", "json"))
+        except (BoardError, ValueError, KeyError) as err:
+            raise IssueNotOnBoard((repo, number), url, err)
         self._new[(repo.lower(), number)] = {"id": added["id"], "title": title, "gate": None, "priority": None}
         return (repo, number), url
 
@@ -900,6 +911,14 @@ def create_issue(root, vault, name, item_name, gate, charter, issue_type, priori
     board = get_board()
     try:
         ref, url = board.create(item_name, charter, repo)
+    except IssueNotOnBoard as err:
+        print("BOARD UPDATE FAILED: the issue was created, but it could not be added to %s: %s"
+              % (board.label(), err))
+        print("The issue is at %s. Do not create another." % err.url)
+        print("The markdown record is written and correct. Tell the user. Once the issue has been added "
+              "to the board on GitHub, link it with: gate.py board-link \"%s\" %s"
+              % (item_name, board.cell(err.ref)))
+        return 6
     except BoardError as err:
         print("BOARD UPDATE FAILED: no issue was created: %s" % err)
         print("The markdown record is written and correct. Tell the user, then retry with: "
