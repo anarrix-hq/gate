@@ -15,6 +15,17 @@ Run `setup-check`. It only reads. Each line is `ok`, `optional`, `TODO` or `FIX`
 
 If Python itself is missing the check cannot run: the script and the hooks need Python 3.8 or later with nothing extra installed. Tell the user to install it from python.org or their package manager, then start again.
 
+## Git Bash, on Windows only
+
+The plugin's hooks are what ask the user before a file changes ahead of its gate. On Windows they run in Git Bash. `setup-check` says whether it is installed. If it is not:
+
+1. Tell the user what is missing and what it means: until Git Bash is installed the hooks do not run, so nothing stops an out-of-bounds edit. Everything else works.
+2. Say what installing it does: it adds Git for Windows, a free program of about 300 MB that includes Git Bash. Ask for their yes.
+3. On their yes, give them this to run, since an installer may ask for administrator approval that only they can give: `winget install Git.Git`. If `winget` is not available, they download the installer from https://git-scm.com/download/win and accept its defaults.
+4. They restart Claude Code. Run `setup-check` again and confirm Git Bash is found.
+
+If they decline, carry on with setup and tell them once that the hooks are off until it is installed. macOS and Linux need nothing here.
+
 ## 2. Choose the vault folder
 
 The vault is a folder of markdown notes: a ledger of every item's gate, and a record, log and index per project. Ask where it should live. Good choices are a folder inside an existing notes vault (Obsidian or similar) or a new folder in their home directory. Then:

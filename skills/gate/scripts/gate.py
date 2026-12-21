@@ -812,7 +812,8 @@ def cmd_add(args):
     if any(r["item"].strip().lower() == args.item.strip().lower() for r in rows):
         raise GateError("An item named '%s' already exists." % args.item)
     issue = wants_issue(args, gate, False)
-    if needed_inputs(args.item, gate, False, priority, issue, args.charter):
+    issue_type = pick_type(args.type) if issue else None   # an unknown type stops here, before any write
+    if needed_inputs(args.item, gate, False, priority, issue, args.charter, issue_repo_known(args)):
         return 5
     if priority:
         ensure_column(root, "priority", "Priority")
@@ -835,7 +836,7 @@ def cmd_add(args):
     refresh(vault, name, root)
     print("Opened '%s' at %s in %s." % (args.item, gate, name))
     if issue:
-        return create_issue(root, vault, name, args.item, gate, args.charter, pick_type(args.type),
+        return create_issue(root, vault, name, args.item, gate, args.charter, issue_type,
                             priority or None, args.next, args.repo)
     if gate not in ISSUE_GATES:
         print("No board issue yet: one is created when the item reaches Discuss.")
@@ -867,7 +868,13 @@ def wants_issue(args, gate, linked):
             and get_board() is not None)
 
 
-def needed_inputs(item, gate, has_priority, priority, issue, charter):
+def issue_repo_known(args):
+    """True when a new issue has a repository to go in: --repo, or the one in the settings."""
+    board = get_board()
+    return bool(getattr(args, "repo", None) or (board is not None and board.repo))
+
+
+def needed_inputs(item, gate, has_priority, priority, issue, charter, repo_known=True):
     """Print what must be asked of the user first. Returns 5 if anything is missing, else 0."""
     needs = []
     if gate == "Discuss" and not has_priority and priority is None:
@@ -877,6 +884,9 @@ def needed_inputs(item, gate, has_priority, priority, issue, charter):
         needs.append("CHARTER: this item gets its board issue now. Draft a one-paragraph charter, "
                      "show it to the user, and pass the approved text as --charter \"...\" "
                      "(or --no-issue if they want no issue for this item).")
+    if issue and not repo_known:
+        needs.append("REPOSITORY: no repository is set for new issues. Ask the user which to use, "
+                     "then set it with: gate.py setup --repo <name> (or pass --repo <name> here).")
     if not needs:
         return 0
     print("INPUT NEEDED before '%s' can enter %s. Nothing was changed." % (item, gate))
@@ -941,7 +951,9 @@ def cmd_move(args):
               "carry out the transition by re-running with --ack-skip.")
         return 3
     issue = wants_issue(args, to, bool(row["board"].strip()))
-    if needed_inputs(row["item"], to, bool(row["priority"]), priority, issue, args.charter):
+    issue_type = pick_type(args.type) if issue else None   # an unknown type stops here, before any write
+    if needed_inputs(row["item"], to, bool(row["priority"]), priority, issue, args.charter,
+                     issue_repo_known(args)):
         return 5
     note = args.note or ""
     if warnings:
@@ -966,7 +978,7 @@ def cmd_move(args):
               "archived; Close is the gate for work that was not acted on. The move was carried "
               "out as instructed; mention this to the user." % row["item"])
     if issue:
-        return create_issue(root, vault, name, row["item"], to, args.charter, pick_type(args.type),
+        return create_issue(root, vault, name, row["item"], to, args.charter, issue_type,
                             priority or row["priority"] or None, args.next or row["next"] or None,
                             args.repo)
     return finish_board(row, gate=to, old=old, priority=priority or None,
@@ -984,6 +996,10 @@ def cmd_board_create(args):
     if row["gate"] not in ISSUE_GATES | CLOSING_GATES | {"Park"}:
         raise GateError("'%s' is at %s. An issue is created only once an item has reached Discuss."
                         % (row["item"], show(row)))
+    if not issue_repo_known(args):
+        print("INPUT NEEDED: no repository is set for new issues. Nothing was changed. Ask the user "
+              "which to use, then: gate.py setup --repo <name> (or pass --repo <name> here).")
+        return 5
     return create_issue(root, vault, name, row["item"], row["gate"], args.charter, pick_type(args.type),
                         row["priority"] or None, row["next"] or None, args.repo)
 
@@ -1375,6 +1391,22 @@ def board_fields():
     ]
 
 
+def git_bash():
+    """Where Git Bash is on Windows, or None. Hooks run in it."""
+    named = os.environ.get("CLAUDE_CODE_GIT_BASH_PATH")
+    if named and Path(named).is_file():
+        return Path(named)
+    for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)"),
+                 os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs")):
+        if base and (Path(base) / "Git" / "bin" / "bash.exe").is_file():
+            return Path(base) / "Git" / "bin" / "bash.exe"
+    found = shutil.which("bash")
+    # The bash in System32 belongs to the Windows Subsystem for Linux, not Git.
+    if found and "system32" not in found.lower():
+        return Path(found)
+    return None
+
+
 def gh_state():
     """(installed, signed_in, login, has_project_scope or None if unknown, detail)."""
     if shutil.which("gh") is None:
@@ -1452,6 +1484,14 @@ def cmd_setup_check(args):
     else:
         line("optional", "no general project folder set (gate.py setup --general \"<folder>\")")
 
+    if os.name == "nt":
+        if git_bash():
+            line("ok", "Git Bash: found at %s (the plugin's hooks run in it)" % posix(git_bash()))
+        else:
+            ok = False
+            line("TODO", "Git Bash is not installed, so the plugin's hooks will not run and nothing guards "
+                 "edits. The user installs Git for Windows: winget install Git.Git (or from "
+                 "https://git-scm.com/download/win), then restarts Claude Code")
     installed, signed_in, login, scope, detail = gh_state()
     board_cfg = cfg.get("board") if isinstance(cfg.get("board"), dict) else None
     if not installed:
