@@ -1,0 +1,23 @@
+{
+  "name": "gate",
+  "version": "0.2.0",
+  "description": "A gate discipline for your projects: every item sits at one gate (Explore, Discuss, Capture, Plan, Execute, Maintain; Park, Retire, Close) that says what work is in bounds. Tracked in markdown, with a decisions ledger and an optional GitHub project board kept in step.",
+  "keywords": [
+    "planning",
+    "workflow",
+    "project-tracking",
+    "github-projects",
+    "obsidian",
+    "markdown"
+  ],
+  "author": {
+    "name": "Anarrix"
+  },
+  "license": "MIT",
+  "network": {
+    "hosts": [
+      "api.github.com",
+      "github.com"
+    ]
+  }
+}

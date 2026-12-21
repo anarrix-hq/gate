@@ -1,0 +1,43 @@
+{
+  "description": "Gate discipline: report each item's gate at session start, ask the user before a work file changes ahead of its gate, and check AGENDA.md after edits. Does nothing in folders without an AGENDA.md.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/gate/hooks/gate_hook.py\" || python \"${CLAUDE_PLUGIN_ROOT}/skills/gate/hooks/gate_hook.py\"",
+            "timeout": 15,
+            "statusMessage": "Reading the gates"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/gate/hooks/gate_hook.py\" || python \"${CLAUDE_PLUGIN_ROOT}/skills/gate/hooks/gate_hook.py\"",
+            "timeout": 15,
+            "statusMessage": "Checking the gate"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/gate/hooks/gate_hook.py\" || python \"${CLAUDE_PLUGIN_ROOT}/skills/gate/hooks/gate_hook.py\"",
+            "timeout": 15,
+            "statusMessage": "Checking the agenda"
+          }
+        ]
+      }
+    ]
+  }
+}

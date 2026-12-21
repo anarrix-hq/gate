@@ -1,0 +1,16 @@
+{
+  "name": "anarrix",
+  "owner": {
+    "name": "Anarrix"
+  },
+  "plugins": [
+    {
+      "name": "gate",
+      "source": "./",
+      "description": "A gate discipline for your projects, tracked in markdown with an optional GitHub project board."
+    }
+  ],
+  "metadata": {
+    "description": "Plugins from Anarrix."
+  }
+}
